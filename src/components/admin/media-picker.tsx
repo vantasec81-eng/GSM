@@ -25,12 +25,10 @@ export function MediaPicker({ label, value, library, onChange, onUploaded, name 
         </select>
       </label>
       {value && <img src={mediaUrl(value)} alt="" className="max-h-48 rounded-md border border-neutral-200" />}
-      <details>
-        <summary className="cursor-pointer text-sm text-brand-500">Importer une image</summary>
-        <div className="mt-2">
-          <MediaUploader onUploaded={(media) => { onUploaded(media); onChange(media.id); }} />
-        </div>
-      </details>
+      <div>
+        <p className="mb-2 text-sm font-medium">Importer une image</p>
+        <MediaUploader onUploaded={(media) => { onUploaded(media); onChange(media.id); }} />
+      </div>
     </div>
   );
 }

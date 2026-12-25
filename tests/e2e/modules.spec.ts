@@ -16,11 +16,9 @@ test("paramètres, image, publicité, commentaire et pages du back-office", asyn
   await admin.goto("/admin/articles/nouveau");
   await admin.getByLabel("Titre", { exact: true }).fill("Reportage illustré");
   await admin.getByLabel("Catégorie").selectOption({ label: "Politique" });
-  await admin.getByText("Importer une image").click();
   const png = await sharp({ create: { width: 800, height: 450, channels: 3, background: "#990f18" } }).png().toBuffer();
-  await admin.getByLabel("Image à importer").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: png });
   await admin.getByLabel("Texte alternatif").fill("Photo du reportage");
-  await admin.getByRole("button", { name: "Importer", exact: true }).click();
+  await admin.getByLabel("Image à importer").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: png });
   await expect(admin.getByLabel("Image principale")).not.toHaveValue("");
   await admin.getByRole("button", { name: "+ Paragraphe" }).click();
   await admin.getByLabel("Paragraphe 1").fill("Le texte du reportage.");
