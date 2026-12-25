@@ -1,0 +1,20 @@
+node_modules/
+.next/
+.next-e2e/
+.data/
+out/
+coverage/
+playwright-report/
+test-results/
+src/generated/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Fichiers de travail et secrets de déploiement
+.env.dokploy
+photo-article.png
+Capture*.png

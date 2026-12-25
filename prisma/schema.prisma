@@ -1,0 +1,501 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  EDITOR_IN_CHIEF
+  JOURNALIST
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  INVITED
+}
+
+enum ArticleStatus {
+  DRAFT
+  SUBMITTED
+  CHANGES_REQUESTED
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ReviewDecision {
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SPAM
+}
+
+enum AdCampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+
+enum AdEventType {
+  IMPRESSION
+  CLICK
+}
+
+enum NotificationType {
+  ARTICLE_SUBMITTED
+  ARTICLE_APPROVED
+  ARTICLE_CHANGES_REQUESTED
+  ARTICLE_PUBLISHED
+  COMMENT_PENDING
+  SYSTEM
+}
+
+model User {
+  id            String     @id @default(uuid()) @db.Uuid
+  name          String
+  email         String     @unique
+  emailVerified Boolean    @default(false)
+  image         String?
+  role          UserRole   @default(JOURNALIST)
+  status        UserStatus @default(INVITED)
+
+  articles      Article[]
+  revisions     ArticleRevision[]
+  reviews       EditorialReview[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+  journalistProfile JournalistProfile?
+  sessions          Session[]
+  accounts          Account[]
+  uploadedMedia     Media[]
+  moderatedComments Comment[]
+  updatedSettings   SiteSetting[]
+
+  createdAt     DateTime   @default(now()) @db.Timestamptz
+  updatedAt     DateTime   @updatedAt @db.Timestamptz
+
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+model Category {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String    @unique
+  description String?
+  imageUrl    String?
+  isActive    Boolean   @default(true)
+  position    Int       @default(0)
+
+  articles    Article[]
+
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @db.Timestamptz
+
+  @@map("categories")
+}
+
+model Article {
+  id              String        @id @default(uuid()) @db.Uuid
+  title           String
+  slug            String        @unique
+  excerpt         String?
+  content         Json
+  status          ArticleStatus @default(DRAFT)
+
+  authorId        String        @db.Uuid
+  categoryId      String        @db.Uuid
+
+  featuredImageId String?       @db.Uuid
+  seoTitle        String?
+  seoDescription  String?
+
+  publishedAt     DateTime?     @db.Timestamptz
+  scheduledAt     DateTime?     @db.Timestamptz
+
+  isFeatured      Boolean       @default(false)
+  viewCount       Int           @default(0)
+
+  deletedAt       DateTime?     @db.Timestamptz
+
+  author          User          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  category        Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  featuredImage   Media?        @relation(fields: [featuredImageId], references: [id], onDelete: Restrict)
+  revisions       ArticleRevision[]
+  reviews         EditorialReview[]
+  comments        Comment[]
+  tags            ArticleTag[]
+  media           ArticleMedia[]
+
+  createdAt       DateTime      @default(now()) @db.Timestamptz
+  updatedAt       DateTime      @updatedAt @db.Timestamptz
+
+  @@index([status, publishedAt])
+  @@index([categoryId, status])
+  @@index([authorId])
+  @@index([status, scheduledAt])
+  @@map("articles")
+}
+
+model ArticleRevision {
+  id             String   @id @default(uuid()) @db.Uuid
+  articleId      String   @db.Uuid
+  editorId       String   @db.Uuid
+  title          String
+  excerpt        String?
+  content        Json
+  revisionNumber Int
+
+  article        Article  @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  editor         User     @relation(fields: [editorId], references: [id], onDelete: Restrict)
+
+  createdAt      DateTime @default(now()) @db.Timestamptz
+
+  @@unique([articleId, revisionNumber])
+  @@map("article_revisions")
+}
+
+model EditorialReview {
+  id         String         @id @default(uuid()) @db.Uuid
+  articleId  String         @db.Uuid
+  reviewerId String         @db.Uuid
+  decision   ReviewDecision
+  comment    String?
+
+  article    Article        @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  reviewer   User           @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  createdAt  DateTime       @default(now()) @db.Timestamptz
+
+  @@index([articleId, createdAt])
+  @@map("editorial_reviews")
+}
+
+model Tag {
+  id        String       @id @default(uuid()) @db.Uuid
+  name      String       @unique
+  slug      String       @unique
+  articles  ArticleTag[]
+
+  createdAt DateTime     @default(now()) @db.Timestamptz
+
+  @@map("tags")
+}
+
+model ArticleTag {
+  articleId String  @db.Uuid
+  tagId     String  @db.Uuid
+
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@map("article_tags")
+}
+
+model Media {
+  id           String         @id @default(uuid()) @db.Uuid
+  originalName String
+  storageKey   String         @unique
+  mimeType     String
+  size         BigInt
+  width        Int?
+  height       Int?
+  altText      String?
+  caption      String?
+  uploadedById String         @db.Uuid
+
+  uploadedBy   User           @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  articleLinks ArticleMedia[]
+  featuredIn   Article[]
+  creativeIn   AdCampaign[]
+  portraitOf   JournalistProfile[]
+
+  createdAt    DateTime       @default(now()) @db.Timestamptz
+
+  @@index([uploadedById])
+  @@map("media")
+}
+
+model ArticleMedia {
+  id        String   @id @default(uuid()) @db.Uuid
+  articleId String   @db.Uuid
+  mediaId   String   @db.Uuid
+  position  Int      @default(0)
+
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  media     Media    @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@unique([articleId, mediaId])
+  @@index([articleId, position])
+  @@map("article_media")
+}
+
+model Comment {
+  id               String        @id @default(uuid()) @db.Uuid
+  articleId        String        @db.Uuid
+  authorName       String
+  authorEmail      String
+  content          String
+  status           CommentStatus @default(PENDING)
+
+  moderatedById    String?       @db.Uuid
+  moderatedAt      DateTime?     @db.Timestamptz
+  moderationReason String?
+
+  parentId         String?       @db.Uuid
+  ipHash           String?
+
+  article          Article       @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  moderatedBy      User?         @relation(fields: [moderatedById], references: [id], onDelete: SetNull)
+  parent           Comment?      @relation("CommentReplies", fields: [parentId], references: [id])
+  replies          Comment[]     @relation("CommentReplies")
+
+  createdAt        DateTime      @default(now()) @db.Timestamptz
+  updatedAt        DateTime      @updatedAt @db.Timestamptz
+
+  @@index([articleId, status, createdAt])
+  @@map("comments")
+}
+
+model Advertiser {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  contactName String?
+  email       String?
+  phone       String?
+  company     String?
+
+  campaigns   AdCampaign[]
+
+  createdAt   DateTime     @default(now()) @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @db.Timestamptz
+
+  @@map("advertisers")
+}
+
+model AdCampaign {
+  id              String           @id @default(uuid()) @db.Uuid
+  advertiserId    String           @db.Uuid
+  name            String
+  creativeMediaId String?          @db.Uuid
+  destinationUrl  String
+  status          AdCampaignStatus @default(DRAFT)
+  startsAt        DateTime         @db.Timestamptz
+  endsAt          DateTime         @db.Timestamptz
+
+  creative        Media?           @relation(fields: [creativeMediaId], references: [id], onDelete: Restrict)
+  advertiser      Advertiser       @relation(fields: [advertiserId], references: [id], onDelete: Restrict)
+  events          AdEvent[]
+  placements      AdCampaignPlacement[]
+
+  createdAt       DateTime         @default(now()) @db.Timestamptz
+  updatedAt       DateTime         @updatedAt @db.Timestamptz
+
+  @@index([status, startsAt, endsAt])
+  @@map("ad_campaigns")
+}
+
+model AdPlacement {
+  id          String     @id @default(uuid()) @db.Uuid
+  code        String     @unique
+  name        String
+  description String?
+  dimensions  String?
+  isActive    Boolean    @default(true)
+
+  events      AdEvent[]
+  campaigns   AdCampaignPlacement[]
+
+  createdAt   DateTime   @default(now()) @db.Timestamptz
+
+  @@map("ad_placements")
+}
+
+model AdEvent {
+  id          String       @id @default(uuid()) @db.Uuid
+  campaignId  String       @db.Uuid
+  placementId String       @db.Uuid
+  eventType   AdEventType
+  pagePath    String?
+  visitorHash String?
+
+  campaign    AdCampaign   @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  placement   AdPlacement  @relation(fields: [placementId], references: [id], onDelete: Restrict)
+
+  createdAt   DateTime     @default(now()) @db.Timestamptz
+
+  @@index([campaignId, createdAt])
+  @@map("ad_events")
+}
+
+model Notification {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId       String           @db.Uuid
+  title        String
+  message      String
+  type         NotificationType
+  resourceType String?
+  resourceId   String?          @db.Uuid
+  isRead       Boolean          @default(false)
+
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime         @default(now()) @db.Timestamptz
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?  @db.Uuid
+  metadata   Json?
+  ipHash     String?
+
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt  DateTime @default(now()) @db.Timestamptz
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model SiteSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  value       Json
+  description String?
+  updatedById String?  @db.Uuid
+
+  updatedBy   User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  @@map("site_settings")
+}
+
+model JournalistProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  slug      String   @unique
+  biography String?
+  photoMediaId String? @db.Uuid
+  photo     Media?   @relation(fields: [photoMediaId], references: [id], onDelete: SetNull)
+  isPublic  Boolean  @default(true)
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@map("journalist_profiles")
+}
+
+// Association campagne / emplacements (07 §12.2 : placementIds).
+model AdCampaignPlacement {
+  campaignId  String      @db.Uuid
+  placementId String      @db.Uuid
+  campaign    AdCampaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  placement   AdPlacement @relation(fields: [placementId], references: [id], onDelete: Restrict)
+
+  @@id([campaignId, placementId])
+  @@index([placementId])
+  @@map("ad_campaign_placements")
+}
+
+// --- Modèles requis par Better Auth 1.7 ---
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  userId                String    @db.Uuid
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz
+  refreshTokenExpiresAt DateTime? @db.Timestamptz
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz
+  updatedAt             DateTime  @updatedAt @db.Timestamptz
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz
+  createdAt  DateTime @default(now()) @db.Timestamptz
+  updatedAt  DateTime @updatedAt @db.Timestamptz
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+// Limitation de débit persistée (08 §9.3 : pas de mémoire locale, sans Redis).
+model RateLimit {
+  id          String @id @default(uuid()) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limits")
+}
+
+
+// File d'envoi des e-mails (06 §14.1).
+model Outbox {
+  id            String    @id @default(uuid()) @db.Uuid
+  recipient     String
+  subject       String
+  body          String
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now()) @db.Timestamptz
+  sentAt        DateTime? @db.Timestamptz
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+
+  @@index([sentAt, nextAttemptAt])
+  @@map("outbox")
+}

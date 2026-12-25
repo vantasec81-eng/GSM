@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+/* Tokens du Design System (05). Palette cohérente avec le logo officiel. */
+@theme {
+  --color-brand-50: #fff1f1;
+  --color-brand-100: #ffe0e0;
+  --color-brand-200: #ffc5c5;
+  --color-brand-500: #b5121b;
+  --color-brand-600: #990f18;
+  --color-brand-700: #790d14;
+  --color-brand-900: #45070b;
+
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f5f5f5;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-400: #a3a3a3;
+  --color-neutral-500: #737373;
+  --color-neutral-600: #525252;
+  --color-neutral-700: #404040;
+  --color-neutral-800: #262626;
+  --color-neutral-900: #171717;
+
+  --color-success-50: #f0fdf4;
+  --color-success-500: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-500: #d97706;
+  --color-danger-50: #fef2f2;
+  --color-danger-500: #dc2626;
+  --color-info-50: #eff6ff;
+  --color-info-500: #2563eb;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), sans-serif;
+  --font-heading: var(--font-manrope), sans-serif;
+}
+
+@layer base {
+  body { @apply bg-neutral-0 text-neutral-900 antialiased; }
+  h1, h2, h3 { font-family: var(--font-heading); }
+  :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+  /* Sur fond noir ou rouge, le contour rouge serait invisible. */
+  .on-dark :focus-visible { outline-color: var(--color-neutral-0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
