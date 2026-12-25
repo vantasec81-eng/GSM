@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/lib/db";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
-import { getHomeArticles, getPublishedArticle, listCategoryArticles, listSitemapArticles, searchArticles } from "@/modules/articles/public";
+import { getHomeArticles, getPublishedArticle, listCategoryArticles, listSitemapArticles, listSuggestedArticles, searchArticles } from "@/modules/articles/public";
 import { createUser, resetDatabase } from "../helpers";
 
 beforeAll(async () => {
@@ -27,6 +27,12 @@ describe("site public", () => {
     expect((await listSitemapArticles()).map((a) => a.slug)).toEqual(["published"]);
     expect((await searchArticles("budget", 1)).items.map((a) => a.slug)).toEqual(["published"]);
     for (const slug of ["draft", "scheduled", "archived", "supprime"]) expect(await getPublishedArticle(slug)).toBeNull();
+  });
+
+  it("ne suggère que des articles publics, jamais celui en cours de lecture", async () => {
+    const current = await getDb().article.findUniqueOrThrow({ where: { slug: "published" } });
+    expect((await listSuggestedArticles(current.id)).items).toEqual([]);
+    expect((await listSuggestedArticles(crypto.randomUUID())).items.map((x) => x.slug)).toEqual(["published"]);
   });
 
   it("ne renvoie aucune donnée privée de l'auteur", async () => {

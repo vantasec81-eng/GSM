@@ -42,6 +42,19 @@ export function listPopularArticles() {
   });
 }
 
+/** Colonne « à lire » d'une page article : les plus lus, complétés par les plus récents. */
+export async function listSuggestedArticles(excludeId: string) {
+  const popular = (await listPopularArticles()).filter((a) => a.id !== excludeId).slice(0, 5);
+  if (popular.length) return { title: "Les plus lus", items: popular };
+  const latest = await getDb().article.findMany({
+    where: { ...published(), id: { not: excludeId } },
+    orderBy: newestFirst,
+    take: 5,
+    select: cardSelect,
+  });
+  return { title: "Dernières actualités", items: latest };
+}
+
 export async function getHomeArticles() {
   const db = getDb();
   const featured =

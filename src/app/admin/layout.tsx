@@ -1,4 +1,5 @@
 import { Logo } from "@/components/shared/logo";
+import { Bell } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
@@ -24,7 +25,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </aside>
       <div className="min-w-0">
         <header className="flex flex-wrap items-center justify-end gap-4 border-b-4 border-brand-500 bg-white px-4 py-3">
-          <Link href="/admin/notifications" className="text-sm font-medium underline">
+          <Link href="/admin/notifications" className="flex items-center gap-2 text-sm font-medium underline">
+            <Bell size={16} aria-hidden />
             Notifications{unread > 0 && ` (${unread})`}
           </Link>
           <p className="text-sm">

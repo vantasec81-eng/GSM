@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleGrid } from "@/components/public/article-card";
+import { ReadingProgress } from "@/components/public/reading-progress";
 import { AdSlot } from "@/components/public/ad-slot";
+import { SuggestedArticles } from "@/components/public/suggested-articles";
 import { CommentSection } from "@/components/public/comment-section";
 import { SectionTitle } from "@/components/public/section-title";
 import { ViewTracker } from "@/components/public/view-tracker";
@@ -13,7 +15,7 @@ import { formatDate } from "@/lib/format";
 import { mediaUrl } from "@/modules/media/constants";
 import { getSetting } from "@/modules/settings/service";
 import { parseContent, withoutImage } from "@/modules/articles/content";
-import { getPublishedArticle, listRelatedArticles } from "@/modules/articles/public";
+import { getPublishedArticle, listRelatedArticles, listSuggestedArticles } from "@/modules/articles/public";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -42,7 +44,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PublicArticlePage({ params }: Props) {
   const article = await getPublishedArticle((await params).slug);
   if (!article) notFound();
-  const related = await listRelatedArticles(article.category.slug, article.id);
+  const [related, suggested] = await Promise.all([
+    listRelatedArticles(article.category.slug, article.id),
+    listSuggestedArticles(article.id),
+  ]);
   const url = `${getSiteUrl()}/article/${article.slug}`;
   const commentsEnabled = await getSetting("commentsEnabled");
   const profile = article.author.journalistProfile;
@@ -68,15 +73,16 @@ export default async function PublicArticlePage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
       />
       <ViewTracker slug={article.slug} />
-      <div className="xl:grid xl:grid-cols-[1fr_minmax(0,42rem)_1fr] xl:gap-8">
-      <article className="mx-auto w-full max-w-2xl xl:col-start-2">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+      <article className="mx-auto w-full max-w-2xl min-w-0">
+        <ReadingProgress />
         <AdSlot placement="ARTICLE_TOP" />
         <nav aria-label="Fil d'Ariane" className="text-sm font-bold text-brand-500 uppercase">
           <Link href="/" className="underline">Accueil</Link> /{" "}
           <Link href={`/categorie/${article.category.slug}`} className="underline">{article.category.name}</Link>
         </nav>
-        <h1 className="mt-4 text-3xl font-extrabold break-words md:text-4xl">{article.title}</h1>
-        {article.excerpt && <p className="mt-4 border-l-4 border-brand-500 pl-4 text-xl text-neutral-700">{article.excerpt}</p>}
+        <h1 className="mt-4 animate-rise text-3xl leading-tight font-extrabold break-words md:text-4xl">{article.title}</h1>
+        {article.excerpt && <p className="mt-4 border-l-4 border-brand-500 pl-4 text-lg text-neutral-700 sm:text-xl">{article.excerpt}</p>}
         <p className="mt-4 mb-8 border-b-4 border-neutral-900 pb-4 text-sm text-neutral-600">
           Par {profile?.isPublic
             ? <Link href={`/journaliste/${profile.slug}`} className="font-semibold text-neutral-900 underline">{article.author.name}</Link>
@@ -85,7 +91,7 @@ export default async function PublicArticlePage({ params }: Props) {
         </p>
         {article.featuredImage && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={mediaUrl(article.featuredImage.id)} alt={article.featuredImage.altText ?? ""} className="mb-8 w-full rounded-lg"
+          <img src={mediaUrl(article.featuredImage.id)} alt={article.featuredImage.altText ?? ""} className="mb-8 h-auto w-full rounded-lg shadow-md"
             width={article.featuredImage.width ?? undefined} height={article.featuredImage.height ?? undefined} />
         )}
         <ArticleContent blocks={withoutImage(parseContent(article.content), article.featuredImage?.id)} />
@@ -106,7 +112,12 @@ export default async function PublicArticlePage({ params }: Props) {
         <AdSlot placement="ARTICLE_BOTTOM" />
         {commentsEnabled && <CommentSection articleId={article.id} />}
       </article>
-      <div className="mx-auto max-w-xs xl:mx-0"><AdSlot placement="ARTICLE_SIDEBAR" /></div>
+      <aside aria-label="À lire également" className="mx-auto mt-10 w-full max-w-2xl lg:mt-0">
+        <div className="lg:sticky lg:top-20">
+          <SuggestedArticles title={suggested.title} articles={suggested.items} />
+          <AdSlot placement="ARTICLE_SIDEBAR" />
+        </div>
+      </aside>
       </div>
       {related.length > 0 && (
         <section className="mt-16" aria-labelledby="similaires">
