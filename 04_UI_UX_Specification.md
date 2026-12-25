@@ -465,7 +465,7 @@ Les publicités ne doivent pas prendre le dessus sur les titres et les contenus 
 
 # 7. Commentaires
 
-Les commentaires sont activés avec modération.
+Les commentaires paraissent immédiatement et sont modérables après coup (décision du 2026-12-25).
 
 ## 7.1 Interface publique
 

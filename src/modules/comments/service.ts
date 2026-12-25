@@ -14,12 +14,11 @@ import { getSetting } from "@/modules/settings/service";
 const submissionSchema = z.object({
   articleId: z.uuid(),
   name: z.string().trim().min(2, "Indiquez votre nom").max(60),
-  email: z.email("Adresse e-mail invalide").max(200),
   content: z.string().trim().min(3, "Message trop court").max(2000, "2 000 caractères maximum"),
   consent: z.literal(true, "Acceptez les conditions de publication"),
 });
 
-/** Toujours en attente : rien n'est public sans validation. `website` est un piège à robots. */
+/** Publié aussitôt ; la modération intervient après coup. `website` est un piège à robots. */
 export async function submitComment(input: z.input<typeof submissionSchema> & { website?: string }, ip: string) {
   if (input.website) return;
   const data = submissionSchema.parse(input);
@@ -34,27 +33,26 @@ export async function submitComment(input: z.input<typeof submissionSchema> & { 
   });
   if (!article) throw new AppError("NOT_FOUND", "Article introuvable");
   // Double envoi : accepté silencieusement, enregistré une fois.
-  if (await db.comment.findFirst({ where: { articleId: article.id, content: data.content, authorEmail: data.email } })) return;
+  if (await db.comment.findFirst({ where: { articleId: article.id, content: data.content, authorName: data.name } })) return;
 
   const spam = (data.content.match(/https?:\/\/|www\./gi)?.length ?? 0) > 2;
   await db.comment.create({
     data: {
       articleId: article.id,
       authorName: data.name,
-      authorEmail: data.email,
       content: data.content,
-      status: spam ? "SPAM" : "PENDING",
+      status: spam ? "SPAM" : "APPROVED",
       ipHash: fingerprint("comment", ip),
     },
   });
   if (!spam) {
     await notifyRoles(["ADMIN", "EDITOR_IN_CHIEF"], {
-      type: "COMMENT_PENDING", title: "Commentaire à modérer", message: `Sur « ${article.title} »`,
+      type: "COMMENT_PENDING", title: "Nouveau commentaire", message: `Sur « ${article.title} »`,
     });
   }
 }
 
-/** Lecture publique : jamais l'e-mail ni l'empreinte. */
+/** Lecture publique : jamais l'empreinte ni les anciens e-mails. */
 export function listApprovedComments(articleId: string) {
   return getDb().comment.findMany({
     where: { articleId, status: "APPROVED" },

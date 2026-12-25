@@ -27,7 +27,7 @@ export default async function NotificationsPage() {
           </div>
           <div className="flex items-center gap-3 text-sm">
             {n.resourceType === "Article" && n.resourceId && <Link href={`/admin/articles/${n.resourceId}`} className="underline">Ouvrir</Link>}
-            {n.type === "COMMENT_PENDING" && <Link href="/admin/commentaires" className="underline">Modérer</Link>}
+            {n.type === "COMMENT_PENDING" && <Link href="/admin/commentaires" className="underline">Voir les commentaires</Link>}
             {!n.isRead && <ActionButton label="Marquer comme lue" action={markReadAction.bind(null, n.id)} />}
           </div>
         </article>

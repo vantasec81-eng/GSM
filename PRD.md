@@ -198,7 +198,7 @@ Fonctionnalités :
 - Signalement des commentaires.
 - Protection anti-spam et limitation des envois.
 
-**Règle :** aucun commentaire ne doit apparaître publiquement avant validation par un modérateur.
+**Règle** (décision du 2026-12-25) : les commentaires paraissent immédiatement ; un modérateur peut les bloquer ou les supprimer, et l'administrateur peut désactiver les commentaires. Les messages pleins de liens restent masqués.
 
 # 7. Gestion des publicités
 
@@ -394,7 +394,7 @@ Les éléments suivants sont proposés, mais doivent être confirmés avant l'ar
 | Nom public | GSM / Groupe Safen Médias |
 | Langue | Français uniquement |
 | Public cible | Sénégal et francophonie |
-| Commentaires | Activés avec modération |
+| Commentaires | Publiés immédiatement, modération après coup |
 | Publicités | Espaces administrables |
 | Vidéos | Intégration externe au MVP |
 | Comptes lecteurs | Non nécessaires au MVP |

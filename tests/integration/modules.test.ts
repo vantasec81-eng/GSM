@@ -32,7 +32,7 @@ beforeAll(async () => {
   slug = (await getDb().article.findUniqueOrThrow({ where: { id: articleId } })).slug;
 });
 
-const base = { name: "Lecteur", email: "lecteur@example.test", content: "Très bon article", consent: true as const };
+const base = { name: "Lecteur", content: "Très bon article", consent: true as const };
 const comment = () => ({ ...base, articleId });
 
 describe("notifications", () => {
@@ -50,18 +50,16 @@ describe("notifications", () => {
 });
 
 describe("commentaires", () => {
-  it("reste invisible jusqu'à l'approbation et ne révèle jamais l'e-mail", async () => {
+  it("paraît aussitôt et peut être bloqué par la rédaction", async () => {
     await submitComment(comment(), "10.0.0.1");
     await submitComment(comment(), "10.0.0.1"); // doublon
     await submitComment({ ...comment(), content: "robot", website: "http://x" }, "10.0.0.2");
     expect(await getDb().comment.count()).toBe(1);
-    expect(await listApprovedComments(articleId)).toEqual([]);
+    expect(await listApprovedComments(articleId)).toHaveLength(1);
     const { id } = await getDb().comment.findFirstOrThrow();
-    await expect(moderateComment(author, id, "APPROVED")).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await moderateComment(chief, id, "APPROVED");
-    const visible = await listApprovedComments(articleId);
-    expect(visible).toHaveLength(1);
-    expect(JSON.stringify(visible)).not.toContain("lecteur@example.test");
+    await expect(moderateComment(author, id, "REJECTED")).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await moderateComment(chief, id, "REJECTED");
+    expect(await listApprovedComments(articleId)).toEqual([]);
   });
 
   it("classe les messages pleins de liens et limite les envois", async () => {

@@ -6,19 +6,18 @@ import { clientIp } from "@/lib/security/rate-limit";
 import { requireUser } from "@/modules/auth/session";
 import { deleteComment, moderateComment, submitComment } from "./service";
 
-/** Publique : protégée par validation, limitation de débit, piège à robots et modération. */
+/** Publique : protégée par validation, limitation de débit et piège à robots. */
 export async function submitCommentAction(articleId: string, data: FormData) {
   const ip = clientIp(await headers());
   return runAction(async () => {
     await submitComment({
       articleId,
       name: String(data.get("name")),
-      email: String(data.get("email")),
       content: String(data.get("content")),
       consent: (data.get("consent") === "on") as true,
       website: String(data.get("website") ?? ""),
     }, ip);
-    return { message: "Votre commentaire a été envoyé et sera examiné avant publication." };
+    return { message: "Merci, votre commentaire a été envoyé." };
   });
 }
 

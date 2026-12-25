@@ -38,18 +38,15 @@ test("paramètres, image, publicité, commentaire et pages du back-office", asyn
   await expect(reader.getByRole("img", { name: "Photo du reportage" })).toBeVisible();
   await reader.waitForLoadState("networkidle");
   await reader.getByLabel("Votre nom").fill("Fatou");
-  await reader.getByLabel("Votre e-mail").fill("fatou@example.test");
   await reader.getByLabel("Votre commentaire").fill("Merci pour ce reportage.");
   await reader.getByRole("checkbox").check();
   await reader.getByRole("button", { name: "Envoyer" }).click();
-  await expect(reader.getByRole("status").filter({ hasText: "examiné" })).toBeVisible();
-  await reader.reload();
-  await expect(reader.getByText("Merci pour ce reportage.")).toHaveCount(0);
+  await expect(reader.getByText("Merci pour ce reportage.")).toBeVisible();
   await admin.goto("/admin/commentaires");
-  await admin.getByRole("button", { name: "Approuver" }).click();
+  await admin.getByRole("button", { name: "Bloquer" }).click();
   await expect(admin.getByText("Aucun commentaire.")).toBeVisible();
   await reader.reload();
-  await expect(reader.getByText("Merci pour ce reportage.")).toBeVisible();
+  await expect(reader.getByText("Merci pour ce reportage.")).toHaveCount(0);
 
   for (const path of ["/admin/dashboard", "/admin/medias", "/admin/categories", "/admin/notifications", "/admin/profil"]) {
     await admin.goto(path);

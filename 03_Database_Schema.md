@@ -396,7 +396,7 @@ Stocke les commentaires soumis par les lecteurs.
 | id | UUID |
 | articleId | UUID |
 | authorName | String |
-| authorEmail | String |
+| authorEmail | String? |
 | content | String |
 | status | CommentStatus |
 | moderatedById | UUID? |
@@ -962,7 +962,7 @@ model Comment {
   id               String        @id @default(uuid()) @db.Uuid
   articleId        String        @db.Uuid
   authorName       String
-  authorEmail      String
+  authorEmail      String?
   content          String
   status           CommentStatus @default(PENDING)
 

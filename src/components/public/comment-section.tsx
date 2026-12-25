@@ -19,12 +19,11 @@ export async function CommentSection({ articleId }: { articleId: string }) {
       </ul>
       <ActionForm action={submitCommentAction.bind(null, articleId)} submitLabel="Envoyer" resetOnSuccess className="mt-6 space-y-3">
         <input name="name" aria-label="Votre nom" placeholder="Votre nom ou pseudonyme" required minLength={2} maxLength={60} className={`${control} w-full`} />
-        <input name="email" type="email" aria-label="Votre e-mail" placeholder="Votre e-mail (non publié)" required maxLength={200} className={`${control} w-full`} />
         <textarea name="content" aria-label="Votre commentaire" placeholder="Votre commentaire" required minLength={3} maxLength={2000} rows={4} className={textarea} />
         <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
         <label className="flex gap-2 text-sm">
           <input name="consent" type="checkbox" required />
-          J&apos;accepte que mon nom et mon message soient publiés après modération.
+          J&apos;accepte que mon nom et mon message soient publiés.
         </label>
       </ActionForm>
     </section>
