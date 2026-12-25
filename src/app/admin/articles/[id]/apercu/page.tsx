@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleContent } from "@/components/shared/article-content";
-import { parseContent } from "@/modules/articles/content";
+import { parseContent, withoutImage } from "@/modules/articles/content";
 import { getArticle } from "@/modules/articles/service";
 import { requirePermission } from "@/modules/auth/session";
 
@@ -24,7 +24,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`/media/${article.featuredImageId}`} alt="" className="mb-8 w-full rounded-lg" />
       )}
-      <ArticleContent blocks={parseContent(article.content)} />
+      <ArticleContent blocks={withoutImage(parseContent(article.content), article.featuredImageId)} />
     </article>
   );
 }

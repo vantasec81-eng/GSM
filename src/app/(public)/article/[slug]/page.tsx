@@ -12,7 +12,7 @@ import { getSiteUrl } from "@/config/env";
 import { formatDate } from "@/lib/format";
 import { mediaUrl } from "@/modules/media/constants";
 import { getSetting } from "@/modules/settings/service";
-import { parseContent } from "@/modules/articles/content";
+import { parseContent, withoutImage } from "@/modules/articles/content";
 import { getPublishedArticle, listRelatedArticles } from "@/modules/articles/public";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -88,7 +88,7 @@ export default async function PublicArticlePage({ params }: Props) {
           <img src={mediaUrl(article.featuredImage.id)} alt={article.featuredImage.altText ?? ""} className="mb-8 w-full rounded-lg"
             width={article.featuredImage.width ?? undefined} height={article.featuredImage.height ?? undefined} />
         )}
-        <ArticleContent blocks={parseContent(article.content)} />
+        <ArticleContent blocks={withoutImage(parseContent(article.content), article.featuredImage?.id)} />
         <div className="mt-10 space-y-4 border-t border-neutral-200 pt-6">
           <ShareButtons url={url} title={article.title} />
           {article.tags.length > 0 && (

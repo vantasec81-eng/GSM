@@ -65,3 +65,7 @@ export function parseInline(source: string): Inline[] {
   if (last < source.length) parts.push({ type: "text", value: source.slice(last) });
   return parts;
 }
+
+/** L'image principale est déjà affichée en tête d'article : on ne la répète pas dans le texte. */
+export const withoutImage = (blocks: Block[], mediaId: string | null | undefined) =>
+  blocks.filter((b) => b.type !== "image" || b.mediaId !== mediaId);

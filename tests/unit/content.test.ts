@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { slugify } from "@/lib/slug";
-import { contentSchema, parseContent, parseInline, youtubeId } from "@/modules/articles/content";
+import { contentSchema, parseContent, parseInline, youtubeId, withoutImage, type Block } from "@/modules/articles/content";
 
 describe("contenu éditorial", () => {
   it("refuse les types et champs inconnus", () => {
@@ -25,5 +25,17 @@ describe("contenu éditorial", () => {
 
   it("produit des URL lisibles en français", () => {
     expect(slugify("L'Économie : œuvre à Thiès !")).toBe("l-economie-oeuvre-a-thies");
+  });
+});
+
+describe("image principale répétée dans le texte", () => {
+  it("n'est affichée qu'une fois, les autres images restent", () => {
+    const blocks: Block[] = [
+      { type: "image", mediaId: "a", alt: "" },
+      { type: "paragraph", text: "Texte" },
+      { type: "image", mediaId: "b", alt: "" },
+    ];
+    expect(withoutImage(blocks, "a")).toEqual(blocks.slice(1));
+    expect(withoutImage(blocks, null)).toEqual(blocks);
   });
 });
