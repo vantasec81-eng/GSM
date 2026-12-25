@@ -1,11 +1,12 @@
 # Version d'essai (Dokploy ou serveur avec Docker). La base n'est jamais exposée.
 x-env: &env
-  DATABASE_URL: postgresql://gsm:${POSTGRES_PASSWORD:?}@db:5432/gsm
+  DATABASE_URL: postgresql://gsm:${POSTGRES_PASSWORD:?}@gsm-db:5432/gsm
   BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
   BETTER_AUTH_URL: ${APP_URL:?}
 
 services:
-  db:
+  # Nom unique : « db » peut désigner la base d'un autre projet sur le réseau partagé de Dokploy.
+  gsm-db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -24,7 +25,7 @@ services:
     environment: *env
     command: sh -c "npx prisma migrate deploy && npx prisma db seed"
     depends_on:
-      db: { condition: service_healthy }
+      gsm-db: { condition: service_healthy }
 
   app:
     build: { context: ., target: runner }
